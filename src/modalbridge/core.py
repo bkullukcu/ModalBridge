@@ -49,8 +49,12 @@ def match_modes(a,b,weights=None,min_mac=.6,max_relative_shift=.2,frequency_weig
     """Global one-to-one assignment with row-specific dummy alternatives.
 
     Cost = 1-MAC + frequency_weight*relative_frequency_difference.
-    Pairs must satisfy both gates and beat unmatched_cost. A small row-local
-    alternative-cost margin flags ambiguity; it is not a posterior probability.
+    Pairs must satisfy both gates and beat unmatched_cost. A pair is flagged
+    'ambiguous' when either its row-local margin ('margin': best alternative for
+    the same reference) or its global margin ('global_margin': cost increase of
+    the optimal assignment when the pair is forbidden, which also captures other
+    references competing for the same candidate) is below ambiguity_margin.
+    Neither margin is a posterior probability.
     weights follow the sorted common DOF order returned by align_dofs.
     """
     parameters=np.asarray([min_mac,max_relative_shift,frequency_weight,unmatched_cost,ambiguity_margin],dtype=float)
@@ -62,14 +66,27 @@ def match_modes(a,b,weights=None,min_mac=.6,max_relative_shift=.2,frequency_weig
     n,m=cost.shape;big=1e6
     c=np.full((n,m+n),big);c[:,:m]=np.where(valid,cost,big)
     c[np.arange(n),m+np.arange(n)]=unmatched_cost
-    rows,cols=linear_sum_assignment(c);out=[]
+    rows,cols=linear_sum_assignment(c)
+    baseline_total=float(np.sum(c[rows,cols]))
+    out=[]
     for i,j in zip(rows,cols):
         if j>=m or not valid[i,j] or cost[i,j]>=unmatched_cost:
-            out.append({'reference':int(i),'candidate':None,'status':'unmatched','mac':None,'cost':float(unmatched_cost),'margin':None})
-        else:
-            options=np.r_[cost[i,valid[i]& (np.arange(m)!=j)],unmatched_cost]
-            margin=float(np.min(options)-cost[i,j])
-            out.append({'reference':int(i),'candidate':int(j),'status':'ambiguous' if margin<ambiguity_margin else 'matched','mac':float(mac[i,j]),'cost':float(cost[i,j]),'margin':margin})
+            out.append({'reference':int(i),'candidate':None,'status':'unmatched','mac':None,
+                        'cost':float(unmatched_cost),'margin':None,'global_margin':None})
+            continue
+        # Row margin: best alternative for this reference (another candidate or abstention).
+        alternatives=np.r_[cost[i,valid[i]&(np.arange(m)!=j)],unmatched_cost]
+        row_margin=float(np.min(alternatives)-cost[i,j])
+        # Global margin: increase of the optimal total cost when this pair is forbidden.
+        # Unlike the row margin, it also detects another reference competing for the
+        # same candidate (column competition), e.g. closely spaced or repeated modes.
+        forbidden=c.copy();forbidden[i,j]=big
+        rr,cc=linear_sum_assignment(forbidden)
+        global_margin=max(0.,float(np.sum(forbidden[rr,cc]))-baseline_total)
+        ambiguous=min(row_margin,global_margin)<ambiguity_margin
+        out.append({'reference':int(i),'candidate':int(j),'status':'ambiguous' if ambiguous else 'matched',
+                    'mac':float(mac[i,j]),'cost':float(cost[i,j]),'margin':row_margin,
+                    'global_margin':global_margin})
     return {'pairs':out,'mac':mac,'relative_shift':delta,'cost':cost,'common_dofs':ids}
 
 
