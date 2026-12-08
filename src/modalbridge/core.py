@@ -74,8 +74,12 @@ def _assignment_diagnostics(cost,valid,unmatched_cost):
 def match_modes(a,b,weights=None,min_mac=.6,max_relative_shift=.2,frequency_weight=.2,unmatched_cost=.6,ambiguity_margin=.05):
     """Global one-to-one assignment with private abstention dummies.
 
-    Margins are cost-space gaps, not probabilities. Matched pairs use local
-    and global margins. Unmatched references retain status='unmatched' for API
+    Margins are cost-space gaps, not probabilities. The legacy status is
+    conservative: either a small local or global margin marks a match ambiguous.
+    global_assignment_ambiguous independently describes the global cost gap;
+    local_preference_conflict identifies a chosen edge that is not its row's
+    cheapest option. A conflict need not imply a globally ambiguous assignment.
+    Unmatched references retain status='unmatched' for API
     compatibility, but competing_candidate and competition_gap flag a near-optimal
     real alternative. Rejection thresholds remain uncalibrated.
     """
@@ -95,15 +99,19 @@ def match_modes(a,b,weights=None,min_mac=.6,max_relative_shift=.2,frequency_weig
             competing=alternate is not None and gap is not None and gap<ambiguity_margin
             out.append({'reference':i,'candidate':None,'status':'unmatched','mac':None,
                         'cost':float(unmatched_cost),'margin':None,'global_margin':None,
-                        'alternative_cost_gap':gap,'competing_candidate':alternate if competing else None,
+                        'alternative_cost_gap':gap,'global_assignment_ambiguous':competing,
+                        'local_preference_conflict':None,'competing_candidate':alternate if competing else None,
                         'competition_gap':gap if competing else None})
             continue
         alternatives=np.r_[cost[i,valid[i]&(np.arange(m)!=j)],unmatched_cost]
         local=float(np.min(alternatives)-cost[i,j])
-        ambiguous=min(local,gap if gap is not None else float('inf'))<ambiguity_margin
+        global_ambiguous=gap is not None and gap<ambiguity_margin
+        ambiguous=local<ambiguity_margin or global_ambiguous
         out.append({'reference':i,'candidate':j,'status':'ambiguous' if ambiguous else 'matched',
                     'mac':float(mac[i,j]),'cost':float(cost[i,j]),'margin':local,
                     'global_margin':gap,'alternative_cost_gap':gap,
+                    'global_assignment_ambiguous':global_ambiguous,
+                    'local_preference_conflict':bool(local < -1e-12),
                     'competing_candidate':None,'competition_gap':None})
     return {'pairs':out,'mac':mac,'relative_shift':delta,'cost':cost,'common_dofs':ids}
 

@@ -101,3 +101,37 @@ def test_shared_solver_against_exhaustive_partial_assignments():
                     assert gap is None
                 else:
                     assert gap==pytest.approx(min(alternatives)-best,abs=1e-12)
+
+
+def test_local_conflict_is_not_global_assignment_ambiguity():
+    # Physical real-valued unit shapes embedded in four common DOFs.
+    # Angles are known analytically: MAC = cos(angle difference)^2.
+    def shapes(degrees):
+        angle=np.deg2rad(degrees)
+        return np.vstack([np.cos(angle),np.sin(angle),np.zeros((2,len(angle)))])
+    reference=ModeSet([100.,100.],shapes([0.,-20.]),IDS)
+    candidate=ModeSet([100.,100.],shapes([-5.,20.]),IDS)
+    result=match_modes(reference,candidate)
+    first,second=result['pairs']
+    assert [first['candidate'],second['candidate']]==[1,0]
+    cost00=np.sin(np.deg2rad(5))**2
+    cost01=np.sin(np.deg2rad(20))**2
+    cost10=np.sin(np.deg2rad(15))**2
+    # Candidate 1 is inadmissible for reference 1 (40 degree difference).
+    # If edge (0,1) is forbidden, the best alternative gives candidate 0 to
+    # reference 0 and assigns reference 1 its private abstention dummy.
+    assert first['margin']==pytest.approx(cost00-cost01)
+    assert first['global_margin']==pytest.approx(cost00+.6-cost01-cost10)
+    assert first['status']=='ambiguous'  # preserve conservative public status
+    assert first['local_preference_conflict'] is True
+    assert first['global_assignment_ambiguous'] is False
+    assert second['local_preference_conflict'] is False
+
+
+def test_global_ambiguity_flag_includes_both_competing_references():
+    s=_shape(1,.5j,-.3,.8)
+    a=ModeSet([100.,100.2],np.column_stack([s,s+_shape(0,0,0,1e-3)]),IDS)
+    b=ModeSet([100.1],s[:,None],IDS)
+    pairs=match_modes(a,b)['pairs']
+    assert all(p['global_assignment_ambiguous'] for p in pairs)
+    assert next(p for p in pairs if p['candidate'] is None)['local_preference_conflict'] is None
