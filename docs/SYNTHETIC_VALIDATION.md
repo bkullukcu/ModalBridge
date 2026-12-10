@@ -1,15 +1,15 @@
-# Reviewer-driven validation supplement (synthetic evidence)
+# Scientific validation supplement (synthetic evidence)
 
 ## Scope and reproducibility
 
-These executable studies address the SoftwareX review of SOFTX-D-26-01552. Benchmark vectors are **synthetic complex random response patterns**, not finite-element eigenvectors or experimental modes. A correct synthetic label is not proof of physical modal identity.
+Benchmark vectors are **synthetic complex random response patterns**, not finite-element eigenvectors or experimental modes. A correct synthetic label is not proof of physical modal identity.
 
 From a checkout with `pip install -e '.[dev]'`:
 
 ```bash
-python -m pytest -q tests/test_reviewer_benchmark.py tests/test_reviewer_scaling.py
-python examples/reviewer_benchmark.py --output review_output --seeds 40
-python examples/reviewer_scaling.py --output review_output --seeds 40 --repeats 5
+python -m pytest -q tests/test_validation_benchmark.py tests/test_validation_scaling.py
+python examples/validation_benchmark.py --output validation_output --seeds 40
+python examples/validation_scaling.py --output validation_output --seeds 40 --repeats 5
 ```
 
 Files: `manifest.json`, `per_seed.csv`, `summary.csv`, `sensitivity_per_seed.csv`, `sensitivity_summary.csv`, `dof_frequency_sensitivity.csv`, `timing.csv`, and `environment.json`. The summary reports mean and sample standard deviation over random seeds. Time measurements are *illustrative* and must be reported with their execution environment.

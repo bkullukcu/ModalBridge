@@ -1,4 +1,4 @@
-"""Numerical tests of the real-data reviewer ablation, with synthetic fixtures only.
+"""Numerical tests of the real-data validation ablation, with synthetic fixtures only.
 
 These tests do not establish physically correct modal correspondence.
 """
@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-SCRIPT = Path(__file__).resolve().parents[1] / "examples" / "reviewer_real_data.py"
-spec = importlib.util.spec_from_file_location("reviewer_real_data", SCRIPT)
+SCRIPT = Path(__file__).resolve().parents[1] / "examples" / "validation_real_data.py"
+spec = importlib.util.spec_from_file_location("validation_real_data", SCRIPT)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 

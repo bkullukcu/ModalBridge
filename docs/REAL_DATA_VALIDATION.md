@@ -1,13 +1,13 @@
-# Real measured-data validation for SoftwareX referee response
+# Real measured-data validation
 
-**Evidence status, 18 November 2026:** The analysis below was executed in a separate working container against previously supplied sources. The GitHub checkout contains scripts and synthetic tests, **not** restricted or third-party original measurements. Source-level replays, their file hashes, and derived CSV outputs are retained in the author's working revision bundle. The new scripts are not part of archived v0.9.2; freeze a new version/DOI after review.
+**Evidence status, 18 November 2026:** The analysis below was executed in a separate working container against previously supplied sources. The GitHub checkout contains scripts and synthetic tests, **not** restricted or third-party original measurements. Source-level replays, their file hashes, and derived CSV outputs are retained in the separate analysis archive. The new scripts are not part of archived v0.9.2; freeze a new version/DOI after scientific validation.
 
 ## Reproducibility commands
 
 Install `pip install -e ".[dev,external]"`. Provide the input paths explicitly:
 
 ```bash
-python examples/reviewer_real_data.py \
+python examples/validation_real_data.py \
   --plate-reference /data/without_modes.npz \
   --plate-candidate /data/with_modes.npz \
   --eth-mac /results/eth/mac_matrices.csv \
@@ -15,10 +15,10 @@ python examples/reviewer_real_data.py \
   --flood-data /data/CableStayedBridge_SHM_features_2026-03-27_2026-04-10.csv \
   --flood-mapping /data/CableStayedBridge_sensor_channel_mapping.csv \
   --flood-dictionary /data/CableStayedBridge_SHM_features_data_dictionary.csv \
-  --output /results/reviewer_real_data
+  --output /results/validation_real_data
 ```
 
-For the ETH source-data preprocessing (separate from the above processed-MAC ablation), use the *historical author-revision* `examples/analyze_ethzurich_real.py` with the three original archives `DMM.zip`, `Piezoelectric Accelerometers.zip` and `Phase1of2_Impacts.zip`. The historical author code and exact archive hashes must be kept alongside that replay; the public package's maintained `modalbridge.ethzurich` API is the preprocessing dependency. The existing historical `examples/analyze_flood_real.py` recomputes the adapter's legacy aggregate results from the original FLOOD CSV and dictionaries.
+For the ETH source-data preprocessing (separate from the above processed-MAC ablation), use the historical analysis `examples/analyze_ethzurich_real.py` with the three original archives `DMM.zip`, `Piezoelectric Accelerometers.zip` and `Phase1of2_Impacts.zip`. The historical author code and exact archive hashes must be kept alongside that replay; the public package's maintained `modalbridge.ethzurich` API is the preprocessing dependency. The existing historical `examples/analyze_flood_real.py` recomputes the adapter's legacy aggregate results from the original FLOOD CSV and dictionaries.
 
 ## Source-level checks performed
 

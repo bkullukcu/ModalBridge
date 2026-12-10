@@ -1,11 +1,11 @@
-"""Regression contracts for independent-truth reviewer benchmark."""
+"""Regression contracts for independent-truth validation benchmark."""
 import importlib.util
 from pathlib import Path
 import numpy as np
 from modalbridge import ModeSet, match_modes
 
-SCRIPT = Path(__file__).resolve().parents[1] / "examples" / "reviewer_benchmark.py"
-spec = importlib.util.spec_from_file_location("reviewer_benchmark", SCRIPT)
+SCRIPT = Path(__file__).resolve().parents[1] / "examples" / "validation_benchmark.py"
+spec = importlib.util.spec_from_file_location("validation_benchmark", SCRIPT)
 benchmark = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(benchmark)
 

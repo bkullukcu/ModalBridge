@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 
 
-PATH = Path(__file__).resolve().parents[1] / "examples" / "reviewer_plate_audit.py"
-spec = importlib.util.spec_from_file_location("reviewer_plate_audit", PATH)
+PATH = Path(__file__).resolve().parents[1] / "examples" / "validation_plate_audit.py"
+spec = importlib.util.spec_from_file_location("validation_plate_audit", PATH)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 

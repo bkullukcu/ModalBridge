@@ -1,7 +1,7 @@
-"""Known-truth synthetic correspondence benchmark for manuscript review.
+"""Known-truth synthetic correspondence benchmark.
 
 No experimental dataset is generated or inferred. Run with:
-    python examples/reviewer_benchmark.py --output review_output --seeds 40
+    python examples/validation_benchmark.py --output validation_output --seeds 40
 """
 from __future__ import annotations
 
@@ -207,7 +207,7 @@ def run(output: Path, seeds=40):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("review_output"))
+    parser.add_argument("--output", type=Path, default=Path("validation_output"))
     parser.add_argument("--seeds", type=int, default=40)
     args = parser.parse_args()
     run(args.output, seeds=args.seeds)

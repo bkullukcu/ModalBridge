@@ -1,10 +1,10 @@
-"""Source-traceable real-data ablations for reviewer validation.
+"""Source-traceable real-data ablations for validation.
 
 Supply original data paths; no third-party measurements are bundled here.
 Outputs are correspondence selections and agreement with provider labels,
 NOT independently verified physical-mode accuracy.
 
-python examples/reviewer_real_data.py --plate-reference /data/without_modes.npz \
+python examples/validation_real_data.py --plate-reference /data/without_modes.npz \
   --plate-candidate /data/with_modes.npz --eth-mac /results/mac_matrices.csv \
   --eth-peaks /results/peak_frequencies.csv \
   --flood-data /data/CableStayedBridge_SHM_features_2026-03-27_2026-04-10.csv \

@@ -3,8 +3,8 @@
 The supplied files must be original/reproduced 21-DOF complex response vectors.
 This does not recover or invent unprovided raw impact records or spatial maps.
 Example:
-  python examples/reviewer_plate_audit.py --reference without_modes.npz \\
-    --candidate with_modes.npz --output review_plate
+  python examples/validation_plate_audit.py --reference without_modes.npz \\
+    --candidate with_modes.npz --output validation_plate
 """
 from __future__ import annotations
 import argparse

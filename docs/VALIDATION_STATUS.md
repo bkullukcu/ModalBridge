@@ -1,21 +1,20 @@
-# Referee-revision audit, SOFTX-D-26-01552
+# Validation evidence inventory
 
-18 November 2026. This is a scientific-evidence inventory, not an editor's acceptance or a declaration of completed experimental validation.
+18 November 2026. This is a scientific-evidence inventory, not a declaration of completed experimental validation.
 
 | Requirement | Reproducible implementation / supporting analysis | Status |
 |---|---|---|
-| Known-truth synthetic close/missing/spurious modes | `examples/reviewer_benchmark.py`; per-seed counts, full coverage/error tables | Implemented |
-| Matching baselines on identical inputs | `examples/reviewer_benchmark.py`, `examples/reviewer_real_data.py`; greedy frequency, greedy MAC, forced Hungarian | Implemented on synthetic/processed features; no external package head-to-head |
-| Threshold, DOF, beta and dummy-cost grids | `examples/reviewer_benchmark.py`, `examples/reviewer_scaling.py` | Implemented; no physical calibration |
-| Exact assignment matrix and default rejection bound | `docs/REVIEW_VALIDATION.md`; isolated eligible pair cost <=0.44 versus dummy 0.6 | Verified mathematically |
-| Full plate decisions, 21-DOF AutoMAC and 70.5/74.5-Hz subspace | `examples/reviewer_plate_audit.py`; reviewer revision package | Implemented from historical processed vectors; not original raw impact replay |
+| Known-truth synthetic close/missing/spurious modes | `examples/validation_benchmark.py`; per-seed counts, full coverage/error tables | Implemented |
+| Matching baselines on identical inputs | `examples/validation_benchmark.py`, `examples/validation_real_data.py`; greedy frequency, greedy MAC, forced Hungarian | Implemented on synthetic/processed features; no external package head-to-head |
+| Threshold, DOF, beta and dummy-cost grids | `examples/validation_benchmark.py`, `examples/validation_scaling.py` | Implemented; no physical calibration |
+| Exact assignment matrix and default rejection bound | `docs/SYNTHETIC_VALIDATION.md`; isolated eligible pair cost <=0.44 versus dummy 0.6 | Verified mathematically |
+| Full plate decisions, 21-DOF AutoMAC and 70.5/74.5-Hz subspace | `examples/validation_plate_audit.py` | Implemented from historical processed vectors; not original raw impact replay |
 | Lab plate geometry, physical registration and input force provenance | See [issue #5](https://github.com/bkullukcu/ModalBridge/issues/5) | Outstanding |
 | Explicit rotation/LOS input contracts | `src/modalbridge/sensor_frames.py` and `docs/SENSOR_FRAMES.md` | Implemented; original instrument orientations unverified |
-| FLOOD source replay and historical-versus-core cost discrepancy | `examples/reviewer_real_data.py`, `docs/REAL_DATA_VALIDATION.md` | Source reanalysis executed; provider labels not physical truth |
+| FLOOD source replay and historical-versus-core cost discrepancy | `examples/validation_real_data.py`, `docs/REAL_DATA_VALIDATION.md` | Source reanalysis executed; provider labels not physical truth |
 | ETH source replay (piezo, DMM, impacts) and condition comparison | `docs/REAL_DATA_VALIDATION.md` and original-source replay report | Source reanalysis executed; mode identity unverified |
-| Computational timing, environment and test matrix | `examples/reviewer_scaling.py`, GitHub Actions | Implemented; single-machine microbenchmark |
-| Related software positioning | Related-work notes in revised manuscript; pyFBS and pyOMA original documentation | Text comparison implemented; comparative deployment outstanding |
-| Complete referee responses | Editable author-review response letter in revision package | Draft; authors must check statements and missing data |
+| Computational timing, environment and test matrix | `examples/validation_scaling.py`, GitHub Actions | Implemented; single-machine microbenchmark |
+| Independent software comparison | pyFBS and pyOMA original documentation | Comparative deployment outstanding |
 | Final archive, new Code Ocean capsule and new DOI | No new version minted automatically | Outstanding: only after acceptance of exact new source |
 
 ## Evidence boundaries
