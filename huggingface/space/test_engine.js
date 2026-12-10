@@ -1,0 +1,3 @@
+const assert=require('node:assert/strict'),{solve}=require('./engine.js'),fixture=require('./data.js'),checks=require('./reference_checks.json');let err=0;
+for(const {n,p,expected} of checks){const r=solve(fixture,n,...p);for(let i=0;i<4;i++){for(let j=0;j<4;j++)err=Math.max(err,Math.abs(r.mac[i][j]-expected.mac[i][j]));for(const key of ['candidate','status'])assert.equal(r.pairs[i][key],expected.pairs[i][key]);for(const key of ['mac','margin','cost']){if(expected.pairs[i][key]===null)assert.equal(r.pairs[i][key],null);else err=Math.max(err,Math.abs(r.pairs[i][key]-expected.pairs[i][key]));}}}
+assert.ok(err<1e-12);console.log(`${checks.length} scenarios passed; max absolute error ${err}`);
