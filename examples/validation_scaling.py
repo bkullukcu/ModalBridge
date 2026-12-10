@@ -13,7 +13,7 @@ from time import perf_counter
 
 import numpy as np
 from modalbridge import ModeSet, match_modes
-from reviewer_benchmark import make_case, score
+from validation_benchmark import make_case, score
 
 
 def write(path, rows):
@@ -68,7 +68,7 @@ def run(out: Path, seeds: int = 40, repeats: int = 5):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--output',type=Path,default=Path('review_output'))
+    p.add_argument('--output',type=Path,default=Path('validation_output'))
     p.add_argument('--seeds',type=int,default=40)
     p.add_argument('--repeats',type=int,default=5)
     a=p.parse_args()
