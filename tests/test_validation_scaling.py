@@ -5,7 +5,7 @@ from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
 sys.path.insert(0, str(EXAMPLES))
-spec = importlib.util.spec_from_file_location('reviewer_scaling', EXAMPLES/'reviewer_scaling.py')
+spec = importlib.util.spec_from_file_location('validation_scaling', EXAMPLES/'validation_scaling.py')
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
