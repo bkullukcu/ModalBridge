@@ -45,31 +45,74 @@ def complex_mac(a,b,weights=None):
     return np.clip(abs(a.conj().T@(w[:,None]*b))**2/(na[:,None]*nb[None,:]),0,1)
 
 
-def match_modes(a,b,weights=None,min_mac=.6,max_relative_shift=.2,frequency_weight=.2,unmatched_cost=.6,ambiguity_margin=.05):
-    """Global one-to-one assignment with row-specific dummy alternatives.
+def _assignment_diagnostics(cost,valid,unmatched_cost):
+    """Solve once and measure the gap to the best solution forbidding each used edge."""
+    n,m=cost.shape
+    feasible=valid & (cost<unmatched_cost)
+    matrix=np.full((n,m+n),np.inf)
+    matrix[:,:m]=np.where(feasible,cost,np.inf)
+    matrix[np.arange(n),m+np.arange(n)]=unmatched_cost
+    rows,cols=linear_sum_assignment(matrix)
+    total=float(matrix[rows,cols].sum())
+    edges=dict(zip(rows,cols))
+    diagnostics=[]
+    for i in range(n):
+        j=edges[i]
+        modified=matrix.copy()
+        modified[i,j]=np.inf
+        try:
+            rr,cc=linear_sum_assignment(modified)
+        except ValueError:
+            diagnostics.append((int(j),None,None))
+            continue
+        gap=max(0.,float(modified[rr,cc].sum())-total)
+        alternate=dict(zip(rr,cc))[i]
+        diagnostics.append((int(j),gap,int(alternate) if alternate<m else None))
+    return diagnostics
 
-    Cost = 1-MAC + frequency_weight*relative_frequency_difference.
-    Pairs must satisfy both gates and beat unmatched_cost. A small row-local
-    alternative-cost margin flags ambiguity; it is not a posterior probability.
-    weights follow the sorted common DOF order returned by align_dofs.
+
+def match_modes(a,b,weights=None,min_mac=.6,max_relative_shift=.2,frequency_weight=.2,unmatched_cost=.6,ambiguity_margin=.05):
+    """Global one-to-one assignment with private abstention dummies.
+
+    Margins are cost-space gaps, not probabilities. The legacy status is
+    conservative: either a small local or global margin marks a match ambiguous.
+    global_assignment_ambiguous independently describes the global cost gap;
+    local_preference_conflict identifies a chosen edge that is not its row's
+    cheapest option. A conflict need not imply a globally ambiguous assignment.
+    Unmatched references retain status='unmatched' for API
+    compatibility, but competing_candidate and competition_gap flag a near-optimal
+    real alternative. Rejection thresholds remain uncalibrated.
     """
     parameters=np.asarray([min_mac,max_relative_shift,frequency_weight,unmatched_cost,ambiguity_margin],dtype=float)
     if not np.isfinite(parameters).all() or not 0<=min_mac<=1 or max_relative_shift<0 or frequency_weight<0 or unmatched_cost<=0 or ambiguity_margin<0:
         raise ValueError('invalid matching parameters')
     x,y,ids=align_dofs(a,b);mac=complex_mac(x,y,weights)
     delta=abs(a.frequency[:,None]-b.frequency[None,:])/a.frequency[:,None]
-    cost=1-mac+frequency_weight*delta;valid=(mac>=min_mac)&(delta<=max_relative_shift)
-    n,m=cost.shape;big=1e6
-    c=np.full((n,m+n),big);c[:,:m]=np.where(valid,cost,big)
-    c[np.arange(n),m+np.arange(n)]=unmatched_cost
-    rows,cols=linear_sum_assignment(c);out=[]
-    for i,j in zip(rows,cols):
-        if j>=m or not valid[i,j] or cost[i,j]>=unmatched_cost:
-            out.append({'reference':int(i),'candidate':None,'status':'unmatched','mac':None,'cost':float(unmatched_cost),'margin':None})
-        else:
-            options=np.r_[cost[i,valid[i]& (np.arange(m)!=j)],unmatched_cost]
-            margin=float(np.min(options)-cost[i,j])
-            out.append({'reference':int(i),'candidate':int(j),'status':'ambiguous' if margin<ambiguity_margin else 'matched','mac':float(mac[i,j]),'cost':float(cost[i,j]),'margin':margin})
+    cost=1-mac+frequency_weight*delta
+    if not np.isfinite(cost).all():raise ValueError('nonfinite assignment cost')
+    valid=(mac>=min_mac)&(delta<=max_relative_shift)
+    n,m=cost.shape
+    diagnostics=_assignment_diagnostics(cost,valid,unmatched_cost)
+    out=[]
+    for i,(j,gap,alternate) in enumerate(diagnostics):
+        if j>=m:
+            competing=alternate is not None and gap is not None and gap<ambiguity_margin
+            out.append({'reference':i,'candidate':None,'status':'unmatched','mac':None,
+                        'cost':float(unmatched_cost),'margin':None,'global_margin':None,
+                        'alternative_cost_gap':gap,'global_assignment_ambiguous':competing,
+                        'local_preference_conflict':None,'competing_candidate':alternate if competing else None,
+                        'competition_gap':gap if competing else None})
+            continue
+        alternatives=np.r_[cost[i,valid[i]&(np.arange(m)!=j)],unmatched_cost]
+        local=float(np.min(alternatives)-cost[i,j])
+        global_ambiguous=gap is not None and gap<ambiguity_margin
+        ambiguous=local<ambiguity_margin or global_ambiguous
+        out.append({'reference':i,'candidate':j,'status':'ambiguous' if ambiguous else 'matched',
+                    'mac':float(mac[i,j]),'cost':float(cost[i,j]),'margin':local,
+                    'global_margin':gap,'alternative_cost_gap':gap,
+                    'global_assignment_ambiguous':global_ambiguous,
+                    'local_preference_conflict':bool(local < -1e-12),
+                    'competing_candidate':None,'competition_gap':None})
     return {'pairs':out,'mac':mac,'relative_shift':delta,'cost':cost,'common_dofs':ids}
 
 

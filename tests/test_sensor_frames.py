@@ -51,3 +51,18 @@ def test_reject_nonfinite_and_invalid_shapes():
         rotate_vector_responses(np.ones((3, 3)), np.eye(3))
     with pytest.raises(ValueError):
         rotate_vector_responses(np.ones((2, 3, 1)), np.full((3, 3), np.nan))
+
+
+def test_identical_nearly_unit_beams_have_zero_angle():
+    # arccos(dot) gives a false nonzero angle when the accepted norm is <1.
+    d=np.array([[.9999999,0.,0.]])
+    assert validate_line_of_sight_pair(d,d,maximum_angle_degrees=0.)['maximum_angle_degrees']==0.
+
+
+def test_known_small_angle_and_empty_panel():
+    theta=np.deg2rad(.001)
+    a=np.array([[1.,0.,0.]])
+    b=np.array([[np.cos(theta),np.sin(theta),0.]])
+    assert validate_line_of_sight_pair(a,b)['maximum_angle_degrees']==pytest.approx(.001)
+    with pytest.raises(ValueError):
+        validate_line_of_sight_pair(np.empty((0,3)),np.empty((0,3)))

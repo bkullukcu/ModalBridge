@@ -78,13 +78,14 @@ def validate_line_of_sight_pair(reference_directions, candidate_directions,
     """
     a = np.asarray(reference_directions, float)
     b = np.asarray(candidate_directions, float)
-    if a.ndim != 2 or a.shape[1] != 3 or a.shape != b.shape:
+    if a.ndim != 2 or a.shape[1] != 3 or len(a)==0 or a.shape != b.shape:
         raise ValueError("equal (points,3) direction arrays required")
     if not np.isfinite(maximum_angle_degrees) or not (0 <= maximum_angle_degrees <= 180):
         raise ValueError("angle tolerance must be between 0 and 180 degrees")
     a = _unit_directions(a, len(a), unit_tolerance)
     b = _unit_directions(b, len(b), unit_tolerance)
-    angles = np.rad2deg(np.arccos(np.clip(np.sum(a*b, axis=1), -1.0, 1.0)))
+    # atan2 is stable at small angles and independent of roundoff-level unit-norm errors.
+    angles = np.rad2deg(np.arctan2(np.linalg.norm(np.cross(a,b),axis=1), np.sum(a*b,axis=1)))
     if np.any(angles > maximum_angle_degrees):
         raise ValueError("incompatible line-of-sight beam orientations")
     return {"maximum_angle_degrees": float(np.max(angles)),

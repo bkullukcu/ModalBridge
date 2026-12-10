@@ -35,3 +35,5 @@ audit = validate_line_of_sight_pair(ref_los_dirs, cand_los_dirs,
 - A fitted rigid coordinate registration from matched fiducial locations can provide a geometric rotation. It is usable for response components only when the sensor axes are *known* to follow the same rigid transform; this cannot be inferred from high MAC.
 - An input audit tolerance such as 1 degree or 1 micrometre is a declared laboratory criterion, not a universal physical accuracy threshold.
 - Polytec imports that lack calibrated beam directions, sensor axes or frame metadata should remain marked as unresolved. Do not silently transform line-of-sight scalars into 3D global components.
+
+The direction comparison uses the angle from `atan2(norm(cross), dot)`, avoiding loss of resolution near parallel directions. Inputs still require calibrated unit vectors within the declared tolerance. Synthetic verification does not validate instrument orientation.
