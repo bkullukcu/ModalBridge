@@ -8,6 +8,10 @@ ModalBridge compares response shapes recorded under different structural configu
 
 **Research software preview · v0.9.2 · Python 3.10–3.13 · MIT**
 
+## Interactive demo
+
+[Open the browser demo on Hugging Face](https://huggingface.co/spaces/bkullukcu/ModalBridge). Explore complex MAC, physical DOF alignment and matching decisions on a synthetic fixture. The demo illustrates selected methods and does not establish independent experimental validation. No installation is required.
+
 ## Example: why correspondence needs an audit
 
 ![Complex MAC between synthetic reference and candidate response vectors](docs/figures/complex_mac.svg)
