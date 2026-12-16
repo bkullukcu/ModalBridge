@@ -27,3 +27,6 @@ Open `index.html` in a browser. To regenerate `data.js` and the reference cases,
 - [Existing software archive DOI](https://doi.org/10.5281/zenodo.23661623) (not a DOI for this Space)
 
 MIT license. Synthetic data only. Original experimental data and third-party documents retain their own rights.
+
+## Maintenance
+The Space payload is maintained in the linked GitHub repository under `huggingface/space/`. Changes are synchronized from the current `main` branch after successful CI. The Space contains only the explicitly documented synthetic demonstration assets.
