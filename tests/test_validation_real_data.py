@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "examples" / "validation_real_data.py"
 spec = importlib.util.spec_from_file_location("validation_real_data", SCRIPT)
@@ -44,7 +45,8 @@ def test_flood_pair_scores_use_shared_channels():
     assert np.isnan(mac[0, 1]) and np.isnan(delta[0, 1])
 
 
-def test_eth_band_names_are_not_integer_mode_labels(tmp_path):
+@pytest.fixture
+def eth_tables(tmp_path):
     peaks = []
     macrows = []
     for test in (14, 15):
@@ -63,10 +65,61 @@ def test_eth_band_names_are_not_integer_mode_labels(tmp_path):
     p1, p2 = tmp_path / "peaks.csv", tmp_path / "mac.csv"
     pd.DataFrame(peaks).to_csv(p1, index=False)
     pd.DataFrame(macrows).to_csv(p2, index=False)
+    return p2, p1
+
+
+def test_eth_band_names_are_not_integer_mode_labels(eth_tables):
+    p2, p1 = eth_tables
     rows = []
     manifest = module.replay_eth(p2, p1, rows)
     assert manifest["same_layout_comparisons"] == 1
-    assert len([r for r in rows if r["method"] == "modalbridge"]) == 6
+    matches = [r for r in rows if r["method"] == "modalbridge"]
+    assert len(matches) == 6
+    assert all(r["reference"] == r["candidate"] for r in matches)
+
+
+def test_eth_csv_order_does_not_change_decisions(eth_tables):
+    mac, peaks = eth_tables
+    original = []
+    module.replay_eth(mac, peaks, original)
+    # Reverse the bands in only the second test, then reorder the MAC rows.
+    pd.read_csv(peaks).iloc[[0, 1, 3, 2]].to_csv(peaks, index=False)
+    pd.read_csv(mac).iloc[::-1].to_csv(mac, index=False)
+    reordered = []
+    module.replay_eth(mac, peaks, reordered)
+    assert reordered == original
+
+
+@pytest.mark.parametrize("problem", ["duplicate", "missing", "invalid"])
+def test_eth_rejects_ambiguous_windows(eth_tables, problem):
+    mac, peaks = eth_tables
+    frame = pd.read_csv(peaks)
+    if problem == "duplicate":
+        frame = pd.concat([frame, frame.iloc[:1]])
+    elif problem == "missing":
+        frame = frame.iloc[:-1]
+    else:
+        frame.loc[0, "band"] = "unknown"
+    frame.to_csv(peaks, index=False)
+    with pytest.raises(ValueError, match="ETH frequency window"):
+        module.replay_eth(mac, peaks, [])
+
+
+def test_eth_rejects_conflicting_mac_entries(eth_tables):
+    mac, peaks = eth_tables
+    frame = pd.read_csv(mac)
+    conflicting = frame.iloc[:1].assign(mac=0.1)
+    pd.concat([frame, conflicting]).to_csv(mac, index=False)
+    with pytest.raises(ValueError, match="Duplicate ETH MAC entry"):
+        module.replay_eth(mac, peaks, [])
+
+
+def test_eth_rejects_mac_index_without_window(eth_tables):
+    mac, peaks = eth_tables
+    frame = pd.read_csv(peaks)
+    frame[frame.band != "3-5 Hz"].to_csv(peaks, index=False)
+    with pytest.raises(ValueError, match="Missing ETH frequency window"):
+        module.replay_eth(mac, peaks, [])
 
 
 def test_plate_scores_match_original_match_modes(tmp_path):

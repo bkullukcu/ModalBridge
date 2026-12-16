@@ -180,25 +180,47 @@ def replay_plate(refpath, candpath, rows):
             "provenance": "historical processed complex vectors; NOT original time-record replay"}
 
 
+def _eth_peak_frequencies(peaks):
+    """Map the ETH export's ordered resonance windows to one-based MAC indices."""
+    if "band" not in peaks or peaks.empty:
+        raise ValueError("Missing ETH frequency windows")
+    bounds = peaks["band"].astype(str).str.extract(
+        r"^\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*Hz\s*$"
+    ).astype(float)
+    if not np.isfinite(bounds.to_numpy()).all() or (bounds[0] >= bounds[1]).any():
+        raise ValueError("Invalid ETH frequency window")
+    # Number the windows by their numeric bounds, independently of CSV row order.
+    peaks = peaks.assign(window=list(zip(bounds[0], bounds[1])))
+    if peaks.duplicated(["sensor", "test", "window"]).any():
+        raise ValueError("Duplicate ETH frequency window")
+    windows = sorted(peaks["window"].unique())
+    if peaks.groupby(["sensor", "test"]).size().ne(len(windows)).any():
+        raise ValueError("Inconsistent ETH frequency windows")
+    ordinal = {window: i for i, window in enumerate(windows, 1)}
+    return {(r.sensor, int(r.test), ordinal[r.window]): float(r.frequency_hz)
+            for r in peaks.itertuples()}
+
+
 def replay_eth(macpath, peakpath, rows):
     measured = pd.read_csv(macpath)
-    peaks = pd.read_csv(peakpath)
-    # The dataset labels bands as '1.25-2.1 Hz' etc, not integer mode IDs.
-    peaks["ordinal_band"] = peaks.groupby(["sensor", "test"]).cumcount()+1
-    freq = {(r.sensor, int(r.test), int(r.ordinal_band)): float(r.frequency_hz)
-            for r in peaks.itertuples()}
+    freq = _eth_peak_frequencies(pd.read_csv(peakpath))
     contexts = []
     for (sensor, baseline, damaged), g in measured.groupby(
             ["sensor", "baseline_test", "damaged_test"]):
         aa = sorted(int(v) for v in g.reference_band.unique())
         bb = sorted(int(v) for v in g.candidate_band.unique())
+        if g.duplicated(["reference_band", "candidate_band"]).any():
+            raise ValueError("Duplicate ETH MAC entry")
         mac = np.full((len(aa), len(bb)), np.nan)
         for r in g.itertuples():
             mac[aa.index(int(r.reference_band)), bb.index(int(r.candidate_band))] = float(r.mac)
         if not np.isfinite(mac).all():
             raise ValueError("ETH complex MAC matrix incomplete")
-        fref = np.array([freq[sensor, int(baseline), i] for i in aa])
-        fcand = np.array([freq[sensor, int(damaged), i] for i in bb])
+        try:
+            fref = np.array([freq[sensor, int(baseline), i] for i in aa])
+            fcand = np.array([freq[sensor, int(damaged), i] for i in bb])
+        except KeyError as exc:
+            raise ValueError("Missing ETH frequency window for MAC index") from exc
         delta = abs(fref[:, None] - fcand[None, :]) / fref[:, None]
         context = f"{sensor}:{baseline}->{damaged}"
         contexts.append(context)

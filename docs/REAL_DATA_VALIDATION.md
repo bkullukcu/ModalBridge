@@ -18,7 +18,9 @@ python examples/validation_real_data.py \
   --output /results/validation_real_data
 ```
 
-For the ETH source-data preprocessing (separate from the above processed-MAC ablation), use the historical analysis `examples/analyze_ethzurich_real.py` with the three original archives `DMM.zip`, `Piezoelectric Accelerometers.zip` and `Phase1of2_Impacts.zip`. The historical author code and exact archive hashes must be kept alongside that replay; the public package's maintained `modalbridge.ethzurich` API is the preprocessing dependency. The existing historical `examples/analyze_flood_real.py` recomputes the adapter's legacy aggregate results from the original FLOOD CSV and dictionaries.
+The ETH peak table uses one row per sensor, test and frequency window, with labels such as `1.25-2.1 Hz`. Each test must contain the same windows. The MAC table numbers them from one in ascending order of their numeric bounds, as in `modalbridge.ethzurich.RESONANCE_WINDOWS`. Reordering either table preserves the assignments. Each pair of window indices must have a single MAC value per comparison.
+
+The command above reads processed ETH tables. To regenerate them from `DMM.zip`, `Piezoelectric Accelerometers.zip` and `Phase1of2_Impacts.zip`, the historical analysis used `analyze_ethzurich_real.py` with `modalbridge.ethzurich`. The corresponding historical FLOOD script was `analyze_flood_real.py`. Both scripts belong to the separate analysis archive. Keep the original input hashes with that archive.
 
 ## Source-level checks performed
 
